@@ -4662,6 +4662,12 @@ namespace tools
       return false;
     }
     CHECK_IF_BACKGROUND_SYNCING();
+    if (m_wallet->get_num_transfer_details())
+    {
+      er.code = WALLET_RPC_ERROR_CODE_UNKNOWN_ERROR;
+      er.message = "This wallet has been used before, please use a new wallet to create a multisig wallet";
+      return false;
+    }
 
     res.multisig_info = m_wallet->get_multisig_first_kex_msg();
     return true;

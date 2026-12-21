@@ -6293,6 +6293,9 @@ std::string wallet2::make_multisig(const epee::wipeable_string &password,
   const std::vector<std::string> &initial_kex_msgs,
   const std::uint32_t threshold)
 {
+  CHECK_AND_ASSERT_THROW_MES(m_transfers.empty(),
+    "This wallet has been used before, please use a new wallet to create a multisig wallet");
+
   verify_password_with_cached_key(password);
   // decrypt account keys
   std::optional<wallet_keys_unlocker> unlocker(std::in_place, *this, &password);

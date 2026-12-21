@@ -62,6 +62,7 @@ class MultisigTest():
 
         self.test_states()
         self.test_nofn_fast_setup()
+        self.test_used_wallet()
 
         self.fund_addrs_with_normal_wallet(PUB_ADDRS)
 
@@ -408,6 +409,42 @@ class MultisigTest():
             assert ok
             res = wallet2of3[i].is_multisig()
             assert not res.multisig
+
+    @classmethod
+    def test_used_wallet(cls):
+        print('Testing that a used wallet cannot be made multisig')
+        seeds = [
+            'velvet lymph giddy number token physics poetry unquoted nibs useful sabotage limits benches lifestyle eden nitrogen anvil fewest avoid batch vials washing fences goat unquoted',
+            'peeled mixture ionic radar utopia puddle buying illness nuns gadget river spout cavernous bounced paradise drunk looking cottage jump tequila melting went winter adjust spout',
+        ]
+        wallets = [None, None]
+        info = []
+        for i in range(2):
+            wallets[i] = Wallet(idx = i)
+            try: wallets[i].close_wallet()
+            except: pass
+            res = wallets[i].restore_deterministic_wallet(seed = seeds[i])
+            res = wallets[i].prepare_multisig(enable_multisig_experimental = True)
+            assert len(res.multisig_info) > 0
+            info.append(res.multisig_info)
+
+        # the first seed owns the blocks mined at the start of the test
+        wallets[0].refresh()
+        res = wallets[0].get_balance()
+        assert res.balance > 0
+
+        for nofn in [False, True]:
+            ok = False
+            try: res = wallets[0].make_multisig(info, 2, nofn_fast_noninteractive_setup = nofn)
+            except AssertionError as e: ok = 'used before' in e.args[0]['error']['message']
+            assert ok
+            res = wallets[0].is_multisig()
+            assert not res.multisig
+
+        ok = False
+        try: res = wallets[0].prepare_multisig(enable_multisig_experimental = True)
+        except AssertionError as e: ok = 'used before' in e.args[0]['error']['message']
+        assert ok
 
     def import_multisig_info(self, signers, expected_outputs):
         assert len(signers) >= 2
