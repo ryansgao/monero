@@ -27,6 +27,7 @@
 // THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "gtest/gtest.h"
+#include "scope_guard.h"
 #include "string_tools.h"
 #include "wallet/wallet2.h"
 
@@ -289,4 +290,31 @@ TEST(uri, make_uri_encodes_equals)
   ASSERT_TRUE(w.parse_uri(uri, address, payment_id, amount, description, recipient_name, unknown_parameters, error));
   EXPECT_EQ(recipient_name, "name=value");
   EXPECT_EQ(description, "key=value");
+}
+
+TEST(uri, make_uri_amount_ignores_unit)
+{
+  epee::scope_guard reset_unit{[] { cryptonote::set_default_decimal_point(); }};
+  cryptonote::set_default_decimal_point(9); // millinero
+  tools::wallet2 w(cryptonote::TESTNET);
+  std::string error;
+  const std::string uri = w.make_uri(TEST_ADDRESS, "", 1000000000000, "", "", error);
+
+  ASSERT_TRUE(error.empty());
+  ASSERT_EQ(uri, "monero:" TEST_ADDRESS"?tx_amount=1.000000000000");
+}
+
+TEST(uri, parse_uri_amount_ignores_unit)
+{
+  epee::scope_guard reset_unit{[] { cryptonote::set_default_decimal_point(); }};
+  cryptonote::set_default_decimal_point(9); // millinero
+  tools::wallet2 w(cryptonote::TESTNET);
+  std::string address, payment_id, recipient_name, description, error;
+  uint64_t amount;
+  std::vector<std::string> unknown_parameters;
+
+  ASSERT_TRUE(w.parse_uri("monero:" TEST_ADDRESS"?tx_amount=1.5", address, payment_id, amount, description, recipient_name, unknown_parameters, error));
+  EXPECT_EQ(amount, 1500000000000);
+  ASSERT_TRUE(w.parse_uri("monero:" TEST_ADDRESS"?tx_amount=0.000000000001", address, payment_id, amount, description, recipient_name, unknown_parameters, error));
+  EXPECT_EQ(amount, 1);
 }

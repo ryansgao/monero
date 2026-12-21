@@ -1280,6 +1280,7 @@ wallet2::wallet2(network_type nettype, uint64_t kdf_rounds, bool unattended, std
   m_explicit_refresh_from_block_height(true),
   m_skip_to_height(0),
   m_ask_password(AskPasswordToDecrypt),
+  m_default_decimal_point(CRYPTONOTE_DISPLAY_DECIMAL_POINT),
   m_max_reorg_depth(ORPHANED_BLOCKS_MAX_COUNT),
   m_min_output_count(0),
   m_min_output_value(0),
@@ -4989,7 +4990,7 @@ boost::optional<wallet2::keys_file_data> wallet2::get_keys_file_data(const crypt
   value2.SetUint64(m_min_output_value);
   json.AddMember("min_output_value", value2, json.GetAllocator());
 
-  value2.SetInt(cryptonote::get_default_decimal_point());
+  value2.SetInt(m_default_decimal_point);
   json.AddMember("default_decimal_point", value2, json.GetAllocator());
 
   value2.SetInt(m_merge_destinations ? 1 :0);
@@ -5305,7 +5306,7 @@ bool wallet2::load_keys_buf(const std::string& keys_buf, const epee::wipeable_st
     m_refresh_from_block_height = 0;
     m_skip_to_height = 0;
     m_ask_password = AskPasswordToDecrypt;
-    cryptonote::set_default_decimal_point(CRYPTONOTE_DISPLAY_DECIMAL_POINT);
+    m_default_decimal_point = CRYPTONOTE_DISPLAY_DECIMAL_POINT;
     m_max_reorg_depth = ORPHANED_BLOCKS_MAX_COUNT;
     m_min_output_count = 0;
     m_min_output_value = 0;
@@ -5460,7 +5461,9 @@ bool wallet2::load_keys_buf(const std::string& keys_buf, const epee::wipeable_st
     GET_FIELD_FROM_JSON_RETURN_ON_ERROR(json, ask_password, AskPasswordType, Int, false, AskPasswordToDecrypt);
     m_ask_password = field_ask_password;
     GET_FIELD_FROM_JSON_RETURN_ON_ERROR(json, default_decimal_point, int, Int, false, CRYPTONOTE_DISPLAY_DECIMAL_POINT);
-    cryptonote::set_default_decimal_point(field_default_decimal_point);
+    THROW_WALLET_EXCEPTION_IF(field_default_decimal_point < 0 || field_default_decimal_point > CRYPTONOTE_DISPLAY_DECIMAL_POINT || field_default_decimal_point % 3 != 0,
+      error::wallet_internal_error, "Invalid default_decimal_point in keys file");
+    m_default_decimal_point = field_default_decimal_point;
     GET_FIELD_FROM_JSON_RETURN_ON_ERROR(json, max_reorg_depth, uint64_t, Uint64, false, ORPHANED_BLOCKS_MAX_COUNT);
     m_max_reorg_depth = field_max_reorg_depth;
     GET_FIELD_FROM_JSON_RETURN_ON_ERROR(json, min_output_count, uint32_t, Uint, false, 0);
@@ -15778,7 +15781,7 @@ std::string wallet2::make_uri(const std::string &address, const std::string &pay
   if (amount > 0)
   {
     // URI encoded amount is in decimal units, not atomic units
-    uri += (n_fields++ ? "&" : "?") + std::string("tx_amount=") + cryptonote::print_money(amount);
+    uri += (n_fields++ ? "&" : "?") + std::string("tx_amount=") + cryptonote::print_money(amount, CRYPTONOTE_DISPLAY_DECIMAL_POINT);
   }
 
   if (!recipient_name.empty())
@@ -15867,7 +15870,7 @@ bool wallet2::parse_uri_impl(const std::string &uri, const cryptonote::network_t
 
     if (kv[0] == "tx_amount")
     {
-      if (!cryptonote::parse_amount(amount, kv[1]))
+      if (!cryptonote::parse_amount(amount, kv[1], CRYPTONOTE_DISPLAY_DECIMAL_POINT))
       {
         error = std::string("URI has invalid amount: ") + kv[1];
         return false;

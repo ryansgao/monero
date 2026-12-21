@@ -523,8 +523,10 @@ namespace cryptonote
     return true;
   }
   //---------------------------------------------------------------
-  bool parse_amount(uint64_t& amount, const std::string& str_amount_)
+  bool parse_amount(uint64_t& amount, const std::string& str_amount_, unsigned int decimal_point)
   {
+    if (decimal_point == (unsigned int)-1)
+      decimal_point = default_decimal_point;
     std::string str_amount = str_amount_;
     boost::algorithm::trim(str_amount);
 
@@ -533,12 +535,12 @@ namespace cryptonote
     if (std::string::npos != point_index)
     {
       fraction_size = str_amount.size() - point_index - 1;
-      while (default_decimal_point < fraction_size && '0' == str_amount.back())
+      while (decimal_point < fraction_size && '0' == str_amount.back())
       {
         str_amount.erase(str_amount.size() - 1, 1);
         --fraction_size;
       }
-      if (default_decimal_point < fraction_size)
+      if (decimal_point < fraction_size)
         return false;
       str_amount.erase(point_index, 1);
     }
@@ -550,9 +552,9 @@ namespace cryptonote
     if (str_amount.empty())
       return false;
 
-    if (fraction_size < default_decimal_point)
+    if (fraction_size < decimal_point)
     {
-      str_amount.append(default_decimal_point - fraction_size, '0');
+      str_amount.append(decimal_point - fraction_size, '0');
     }
 
     return string_tools::get_xtype_from_string(amount, str_amount);

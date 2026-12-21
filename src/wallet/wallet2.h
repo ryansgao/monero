@@ -1235,6 +1235,8 @@ private:
     void auto_refresh(bool r) { m_auto_refresh = r; }
     AskPasswordType ask_password() const { return m_ask_password; }
     void ask_password(AskPasswordType ask) { m_ask_password = ask; }
+    void set_default_decimal_point(unsigned int decimal_point) { m_default_decimal_point = decimal_point; }
+    unsigned int get_default_decimal_point() const { return m_default_decimal_point; }
     void set_min_output_count(uint32_t count) { m_min_output_count = count; }
     uint32_t get_min_output_count() const { return m_min_output_count; }
     void set_min_output_value(uint64_t value) { m_min_output_value = value; }
@@ -1794,6 +1796,7 @@ private:
     // m_refresh_from_block_height is also a wallet's restore height which should remain constant unless explicitly modified by the user.
     bool m_confirm_non_default_ring_size;
     AskPasswordType m_ask_password;
+    unsigned int m_default_decimal_point;
     uint64_t m_max_reorg_depth;
     uint32_t m_min_output_count;
     uint64_t m_min_output_value;

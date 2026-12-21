@@ -2601,6 +2601,7 @@ bool simple_wallet::set_unit(const std::vector<std::string> &args/* = std::vecto
   if (pwd_container)
   {
     cryptonote::set_default_decimal_point(decimal_point);
+    m_wallet->set_default_decimal_point(decimal_point);
     m_wallet->rewrite(m_wallet_file, pwd_container->password());
   }
   return true;
@@ -5180,6 +5181,7 @@ boost::optional<epee::wipeable_string> simple_wallet::open_wallet(const boost::p
 
     m_wallet->callback(this);
     m_wallet->load(m_wallet_file, password);
+    cryptonote::set_default_decimal_point(m_wallet->get_default_decimal_point());
     std::string prefix;
     const multisig::multisig_account_status ms_status{m_wallet->get_multisig_status()};
     if (m_wallet->watch_only())

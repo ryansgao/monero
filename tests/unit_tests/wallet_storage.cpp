@@ -485,6 +485,33 @@ TEST(wallet_storage, store_to_current_keys_filename)
     EXPECT_EQ(loaded.get_address_as_str(), address);
 }
 
+TEST(wallet_storage, unit_does_not_change_global_decimal_point)
+{
+    const path dir = temp_directory_path() / unique_path("wallet-store-unit-%%%%-%%%%");
+    create_directories(dir);
+    epee::scope_guard cleanup{[&] { boost::system::error_code ec; remove_all(dir, ec); }};
+    epee::scope_guard reset_unit{[] { cryptonote::set_default_decimal_point(); }};
+
+    const path wallet_file = dir / "wallet";
+    const epee::wipeable_string password("test");
+    std::string address;
+    {
+        tools::wallet2 w(cryptonote::MAINNET);
+        w.generate(wallet_file.string(), password);
+        address = w.get_address_as_str();
+        w.set_default_decimal_point(9); // millinero
+        w.rewrite(wallet_file.string(), password);
+    }
+
+    tools::wallet2 loaded(cryptonote::MAINNET);
+    loaded.load(wallet_file.string(), password);
+    EXPECT_EQ(loaded.get_default_decimal_point(), 9);
+    EXPECT_EQ(cryptonote::get_default_decimal_point(), CRYPTONOTE_DISPLAY_DECIMAL_POINT);
+
+    std::string error;
+    EXPECT_EQ(loaded.make_uri(address, "", 1000000000000, "", "", error), "monero:" + address + "?tx_amount=1.000000000000");
+}
+
 TEST(wallet_storage, change_password_cache_filename_ending_in_keys)
 {
     const path dir = temp_directory_path() / unique_path("wallet-store-cache-keys-%%%%-%%%%");
